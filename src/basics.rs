@@ -1,14 +1,28 @@
 use std::fs;
 
-// pub fn sift_xor_junk() {
+pub fn sift_xor_junk(filepath: &str) -> (String, f32) {
+    let contents = fs::read_to_string(filepath).unwrap();
+    let mut max_confidence = f32::MIN;
+    let mut max_conf_idx = 0;
 
-// }
+    let lines: Vec<&str> = contents.lines().collect();
+    for i in 0..lines.len() {
+        let confidence = crack_xor(lines[i]).1;
+        if confidence > max_confidence {
+            max_confidence = confidence;
+            max_conf_idx = i;
+        }
+    }
+
+    crack_xor(lines[max_conf_idx])
+}
 
 pub fn crack_xor(ciphertext: &str) -> (String, f32) {
     //first we need to populate a vector of bytes. Each byte will service as an index (key) to its frequency in this vector
     let ulysses = fs::read_to_string("data/ulysses.txt").unwrap();
     let mut ulysses_frequencies = vec![0.0; 256]; //vec with 256 copies of 0.0
-    for byte in ulysses.bytes() { //.bytes() gives us an iterator as opposed to .asbyte()
+    for byte in ulysses.bytes() {
+        //.bytes() gives us an iterator as opposed to .asbyte()
         ulysses_frequencies[byte as usize] += 1.0;
     }
     for freq in &mut ulysses_frequencies {
@@ -23,12 +37,9 @@ pub fn crack_xor(ciphertext: &str) -> (String, f32) {
         let xor_result = xor_bytes(&ciphertext_bytes, &key_mask);
 
         let mut score = 0.0;
-        for byte in &xor_result { //for every byte in our result we want to reward bytes that commonly appeared in ulysses
-            if *byte < 32 || *byte > 126u8 { //gpt suggestion, penalize non english bytes
-                score -= 1.0;
-            } else {
-                score += ulysses_frequencies[*byte as usize];
-            }
+        for byte in &xor_result {
+            //for every byte in our result we want to reward bytes that commonly appeared in ulysses
+            score += ulysses_frequencies[*byte as usize];
         }
         score /= xor_result.len() as f32;
         key_scores[key as usize] = score;
@@ -48,8 +59,6 @@ pub fn crack_xor(ciphertext: &str) -> (String, f32) {
     let plaintext_bytes = xor_bytes(&ciphertext_bytes, &real_key_buffer);
     // let plaintext = String::from_utf8(plaintext_bytes).unwrap();
     let plaintext = String::from_utf8_lossy(&plaintext_bytes).to_string();
-    println!("{}", real_key);
-    println!("{}", max_score);
     return (plaintext, max_score);
 }
 
@@ -78,7 +87,7 @@ pub fn hex_to_byte(hex: &str) -> Vec<u8> {
     let mut bytes = Vec::new();
 
     for i in (0..input.len()).step_by(2) {
-        let pair = &input[i..i + 2]; 
+        let pair = &input[i..i + 2];
         let first = (pair[0] as char).to_digit(16).unwrap();
         let second = (pair[1] as char).to_digit(16).unwrap();
         // let decimal = first * 16 + second;
@@ -88,7 +97,7 @@ pub fn hex_to_byte(hex: &str) -> Vec<u8> {
         // let's say we have 4f as a pair
         // 4f = 79, so our end result should be 1001111
         // in binary: 4 = 0100, f = 1111, combine the two for your eight bit byte
-        
+
         bytes.push(decimal as u8);
     }
 
@@ -100,7 +109,8 @@ pub fn byte_to_64(bytes: &[u8]) -> String {
     let mut result = String::new();
 
     // we get a vec of bytes: [121, 43, etc.]
-    for chunk in bytes.chunks_exact(3) { //iterates through by 3s, keeping the contiguous bytes
+    for chunk in bytes.chunks_exact(3) {
+        //iterates through by 3s, keeping the contiguous bytes
         let a = (chunk[0] as u32) << 16;
         let b = (chunk[1] as u32) << 8;
         let c = chunk[2] as u32;
