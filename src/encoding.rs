@@ -14,8 +14,7 @@ pub fn crack_xor(ciphertext: &str) -> String {
     //now let's xor with every possible key, populate a vec with each key's score, and pick the max of the vec as our key
     let ciphertext_bytes = hex_to_byte(ciphertext);
     let mut key_scores = Vec::new();
-    let mut key = 0u8;
-    while key < 255 {
+    for key in 0u8..255 {
         let key_buffer = vec![key; ciphertext_bytes.len()];
         let xor_result = xor_bytes(&ciphertext_bytes, &key_buffer);
 
@@ -33,7 +32,6 @@ pub fn crack_xor(ciphertext: &str) -> String {
             score += (result_freqs[i] - ulysses_frequencies[i]).abs();
         }
         key_scores.push(score);
-        key += 1;
     }
     
     let mut min_val = f32::MAX;
