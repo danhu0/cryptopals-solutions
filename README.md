@@ -1,1 +1,1 @@
-My implementation of the Cryptopals challenges, written in Rust
+My implementation of the Cryptopals challenges, written in Rust.
