@@ -1,6 +1,10 @@
 use std::fs;
 
-pub fn crack_xor(ciphertext: &str) -> String {
+// pub fn sift_xor_junk() {
+
+// }
+
+pub fn crack_xor(ciphertext: &str) -> (String, f32) {
     //first we need to populate a vector of bytes. Each byte will service as an index (key) to its frequency in this vector
     let ulysses = fs::read_to_string("data/ulysses.txt").unwrap();
     let mut ulysses_frequencies = vec![0.0; 256]; //vec with 256 copies of 0.0
@@ -11,41 +15,42 @@ pub fn crack_xor(ciphertext: &str) -> String {
         *freq = *freq / (ulysses.as_bytes().len() as f32);
     }
 
-    //now let's xor with every possible key, populate a vec with each key's score, and pick the max of the vec as our key
+    //new scoring alg
+    let mut key_scores = vec![0.0; 256];
     let ciphertext_bytes = hex_to_byte(ciphertext);
-    let mut key_scores = Vec::new();
-    for key in 0u8..255 {
-        let key_buffer = vec![key; ciphertext_bytes.len()];
-        let xor_result = xor_bytes(&ciphertext_bytes, &key_buffer);
-
-        //now that we have the xor_result, make a frequency map of its bytes
-        let mut result_freqs = vec![0.0; 256];
-        for byte in &xor_result {
-            result_freqs[*byte as usize] += 1.0;
-        }
-        for freq in &mut result_freqs {
-            *freq = *freq / (xor_result.len() as f32);
-        }
+    for key in 0u8..=255 {
+        let key_mask = vec![key; ciphertext_bytes.len()];
+        let xor_result = xor_bytes(&ciphertext_bytes, &key_mask);
 
         let mut score = 0.0;
-        for i in 0..result_freqs.len() {
-            score += (result_freqs[i] - ulysses_frequencies[i]).abs();
+        for byte in &xor_result { //for every byte in our result we want to reward bytes that commonly appeared in ulysses
+            if *byte < 32 || *byte > 126u8 { //gpt suggestion, penalize non english bytes
+                score -= 1.0;
+            } else {
+                score += ulysses_frequencies[*byte as usize];
+            }
         }
-        key_scores.push(score);
+        score /= xor_result.len() as f32;
+        key_scores[key as usize] = score;
     }
-    
-    let mut min_val = f32::MAX;
+
+    let mut max_score = f32::MIN;
     let mut real_key = 0;
     for i in 0..key_scores.len() {
-        if key_scores[i] < min_val {
-            min_val = key_scores[i];
+        let score = key_scores[i];
+        if score > max_score {
+            max_score = score;
             real_key = i;
         }
     }
+
     let real_key_buffer = vec![real_key as u8; ciphertext_bytes.len()];
     let plaintext_bytes = xor_bytes(&ciphertext_bytes, &real_key_buffer);
-    let plaintext = String::from_utf8(plaintext_bytes).unwrap();
-    return plaintext;
+    // let plaintext = String::from_utf8(plaintext_bytes).unwrap();
+    let plaintext = String::from_utf8_lossy(&plaintext_bytes).to_string();
+    println!("{}", real_key);
+    println!("{}", max_score);
+    return (plaintext, max_score);
 }
 
 pub fn xor_bytes(a: &[u8], b: &[u8]) -> Vec<u8> {
