@@ -1,3 +1,8 @@
 use cryptopals::basics;
 
-fn main() {}
+fn main() {
+    println!(
+        "{}",
+        basics::hamming_distance("this is a test", "wokka wokka!!!")
+    );
+}

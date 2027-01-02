@@ -1,5 +1,16 @@
 use std::fs;
 
+pub fn hamming_distance(a: &str, b: &str) -> u32 {
+    let mut total_diff = 0;
+    let a_bytes = a.as_bytes();
+    let b_bytes = b.as_bytes();
+    for i in 0..a.len() {
+        let byte_xor = a_bytes[i] ^ b_bytes[i];
+        total_diff += byte_xor.count_ones();
+    }
+    total_diff
+}
+
 pub fn xor_encryption(plaintext: &str, key: &str) -> Vec<u8> {
     let mut ciphertext: Vec<u8> = Vec::new();
 
