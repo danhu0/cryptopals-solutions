@@ -1,5 +1,27 @@
 use std::fs;
 
+pub fn xor_encryption(plaintext: &str, key: &str) -> Vec<u8> {
+    let mut ciphertext: Vec<u8> = Vec::new();
+
+    let key_bytes = key.as_bytes();
+    let mut i = 0;
+    for byte in plaintext.bytes() {
+        let encoded_byte = byte ^ key_bytes[i];
+        ciphertext.push(encoded_byte);
+        i = (i + 1) % key.len();
+    }
+    ciphertext
+}
+
+pub fn byte_to_hex(input: &[u8]) -> String {
+    let mut result = String::new();
+    for byte in input {
+        let hex = format!("{:02x}", byte);
+        result.push_str(&hex);
+    }
+    result
+}
+
 pub fn sift_xor_junk(filepath: &str) -> (String, f32) {
     let contents = fs::read_to_string(filepath).unwrap();
     let mut max_confidence = f32::MIN;
